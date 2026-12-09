@@ -55,7 +55,16 @@ def objective(weights_json: str, tickers: list[str], mu: np.ndarray, sigma: np.n
     return float(mu @ w - q * w @ sigma @ w), int((w > HOLDING_TOL).sum())
 
 
-def verify_date(date: str, records: pd.DataFrame) -> dict:
+def load_results(db_path: str) -> dict[str, pd.DataFrame]:
+    """Stored records by rebalance date (indexed by arm), for dates where both arms have one."""
+    with sqlite3.connect(db_path) as conn:
+        results = pd.read_sql_query("SELECT * FROM backtest_results", conn)
+    return {date: g.set_index("arm_name") for date, g in results.groupby("rebalance_date")
+            if set(ARMS) <= set(g["arm_name"])}
+
+
+def rebuild_request(date: str, records: pd.DataFrame) -> dict:
+    """The request the orchestrator sent on `date`, and whether it hashes to what was stored."""
     sigma_df = sigma_for_date(date, settings.window_days)
     tickers = list(sigma_df.columns)
     caps = caps_for_date(date, settings.window_days)
@@ -64,25 +73,27 @@ def verify_date(date: str, records: pd.DataFrame) -> dict:
 
     hashes = (compute_hash(sigma), compute_hash(mu_hat), compute_hash(caps))
     stored = [tuple(records.loc[arm, ["sigma_hash", "mu_hat_hash", "caps_hash"]]) for arm in ARMS]
-    q = float(records.loc["qaoa", "risk_aversion"])
+    return {"tickers": tickers, "mu_hat": mu_hat, "sigma": sigma, "caps": caps,
+            "risk_aversion": float(records.loc["qaoa", "risk_aversion"]),
+            "inputs_match": all(h == hashes for h in stored)}
 
-    mu, S = np.array(mu_hat), np.array(sigma)
+
+def verify_date(date: str, records: pd.DataFrame) -> dict:
+    req = rebuild_request(date, records)
+    tickers, q = req["tickers"], req["risk_aversion"]
+    mu, S = np.array(req["mu_hat"]), np.array(req["sigma"])
     f_qaoa, b = objective(records.loc["qaoa", "weights"], tickers, mu, S, q)
     f_markowitz, n_markowitz = objective(records.loc["markowitz", "weights"], tickers, mu, S, q)
-    _, f_ew = brute_force_solver(tickers, mu_hat, sigma, q, caps)
+    _, f_ew = brute_force_solver(tickers, req["mu_hat"], req["sigma"], q, req["caps"])
 
-    return {"rebalance_date": date, "inputs_match": all(h == hashes for h in stored),
+    return {"rebalance_date": date, "inputs_match": req["inputs_match"],
             "qaoa_cardinality": b, "markowitz_holdings": n_markowitz,
             "f_markowitz": f_markowitz, "f_ew": f_ew, "f_qaoa": f_qaoa}
 
 
 def main() -> None:
     db_path = os.environ.get("DB_PATH", os.path.join(ROOT, "results.db"))
-    with sqlite3.connect(db_path) as conn:
-        results = pd.read_sql_query("SELECT * FROM backtest_results", conn)
-
-    rows = [verify_date(date, g.set_index("arm_name")) for date, g in results.groupby("rebalance_date")
-            if set(ARMS) <= set(g["arm_name"])]
+    rows = [verify_date(date, records) for date, records in load_results(db_path).items()]
     out = pd.DataFrame(rows)
     out["qaoa_is_ew_optimum"] = np.isclose(out.f_qaoa, out.f_ew, rtol=1e-9, atol=0)
     scale = out.f_markowitz.abs()
