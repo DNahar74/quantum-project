@@ -41,7 +41,7 @@ from backtest_orchestrator.config import settings  # noqa: E402
 from experiments.q_sensitivity import PAIRS, PERIODS_PER_YEAR, naive_1n, sharpe, sharpe_diff_hac  # noqa: E402
 from experiments.verify_equal_weight import HOLDING_TOL  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "experiments", "output", "paper")
+OUT_DIR = os.path.join(os.environ.get("EXPERIMENTS_OUT_DIR", os.path.join(ROOT, "experiments", "output")), "paper")
 DEPTH_FILE = os.path.join(ROOT, "experiments", "output", "replay_depth.csv")
 STRATEGIES = {"markowitz": "Markowitz QP", "qaoa": "QAOA", "naive_1n": "Naive 1/N"}
 SUBPERIODS = [("1931-1969", None, "1969-12-31"), ("1970-1999", "1970-01-01", "1999-12-31"),

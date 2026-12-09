@@ -80,7 +80,7 @@ def main() -> None:
                 tests.append({"run": run, "q": q, "cost_bps": c, "pair": f"{a} - {b}", "diff": d, "se": se, "p": p})
         for arm in ("markowitz", "qaoa"):
             breakeven.append({"run": run, "q": q, "strategy": arm,
-                              "avg_weekly_turnover": float(turnover[arm].mean()),
+                              "avg_turnover_per_rebalance": float(turnover[arm].mean()),
                               "breakeven_vs_1n_bps": breakeven_bps(gross, turnover, arm)})
         print(f"{run}: {len(gross)} dates")
 

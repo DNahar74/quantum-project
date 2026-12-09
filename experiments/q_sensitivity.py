@@ -49,7 +49,7 @@ sys.path.insert(0, ROOT)
 from backtest_orchestrator import orchestrator  # noqa: E402
 from backtest_orchestrator.config import settings  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "experiments", "output")
+OUT_DIR = os.environ.get("EXPERIMENTS_OUT_DIR", os.path.join(ROOT, "experiments", "output"))
 Q_GRID = [0.25, 0.5, 1.0, 2.0, 5.0]
 # BACKTEST_REBALANCE selects the schedule; lags follow floor(4 (T/100)^(2/9)) on the full sample.
 PERIODS_PER_YEAR = {"weekly": 52, "monthly": 12}[settings.rebalance]
