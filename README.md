@@ -38,6 +38,12 @@ docker compose run --rm forecaster
 ```
 *(Fridays in the first five years of data have no forecast and are skipped by the backtest.)*
 
+The committed `data/processed/mu_hat.csv` is this command's output on the committed returns file, and the paper's results use it. The run takes over an hour on a CPU and reproduces the file byte for byte. To check, compare its SHA-256 with `e78dd3afe6ea24bb8f8b6b612a4d62ba7908da95f42f868b6939755004dcce48`:
+
+```bash
+docker run --rm -v quantum-project_processed_data:/p alpine sha256sum /p/mu_hat.csv
+```
+
 ### 3. Run the Backtest Orchestrator
 The orchestrator drives the backtest. It loops through the historical Fridays, calculates trailing 252-day covariance matrices, and hits both optimization solvers concurrently. The results are stored in a persistent SQLite database volume.
 
