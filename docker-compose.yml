@@ -99,6 +99,7 @@ services:
       - BACKTEST_WINDOW_DAYS=${BACKTEST_WINDOW_DAYS:-252}
       - BACKTEST_TCOST_BPS=${BACKTEST_TCOST_BPS:-10.0}
       - BACKTEST_RISK_AVERSION=${BACKTEST_RISK_AVERSION:-1.0}
+      - BACKTEST_REBALANCE=${BACKTEST_REBALANCE:-weekly}
     depends_on:
       markowitz-service:
         condition: service_healthy
