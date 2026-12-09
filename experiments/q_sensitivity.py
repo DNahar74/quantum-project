@@ -51,8 +51,9 @@ from backtest_orchestrator.config import settings  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "experiments", "output")
 Q_GRID = [0.25, 0.5, 1.0, 2.0, 5.0]
-PERIODS_PER_YEAR = 52
-HAC_LAGS = 9
+# BACKTEST_REBALANCE selects the schedule; lags follow floor(4 (T/100)^(2/9)) on the full sample.
+PERIODS_PER_YEAR = {"weekly": 52, "monthly": 12}[settings.rebalance]
+HAC_LAGS = {"weekly": 9, "monthly": 6}[settings.rebalance]
 PAIRS = [("markowitz", "qaoa"), ("markowitz", "naive_1n"), ("qaoa", "naive_1n")]
 
 
@@ -100,7 +101,7 @@ def naive_1n(rebalance_dates: pd.DatetimeIndex) -> pd.DataFrame:
         min_window_days=settings.window_days,
     )
     period = returns_df.loc[start:end]
-    fridays = period.index[period.index.dayofweek == 4]   # the orchestrator's holding-period ends
+    fridays = pd.DatetimeIndex(orchestrator.rebalance_dates(period.index, settings.rebalance))
 
     weights = {t: 1.0 / len(returns_df.columns) for t in returns_df.columns}
     rows = []

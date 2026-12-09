@@ -29,6 +29,19 @@ def test_resolve_backtest_bounds_uses_full_historical_window():
     assert (start, end) == (pd.Timestamp("2020-01-01"), pd.Timestamp("2021-12-31"))
 
 
+def test_rebalance_dates_weekly_and_monthly():
+    # 2024-03-29 (Good Friday) is not a trading day.
+    days = pd.bdate_range("2024-02-26", "2024-04-12").drop(pd.Timestamp("2024-03-29"))
+
+    weekly = orchestrator.rebalance_dates(days, "weekly")
+    monthly = orchestrator.rebalance_dates(days, "monthly")
+
+    assert pd.Timestamp("2024-03-29") not in weekly and len(weekly) == 6
+    assert monthly == [pd.Timestamp("2024-03-01"), pd.Timestamp("2024-04-05")]
+    with pytest.raises(ValueError):
+        orchestrator.rebalance_dates(days, "daily")
+
+
 def test_turnover_and_rebalance_day_exclusion():
     # Setup dummy returns
     dates = pd.date_range("2024-01-05", "2024-01-12", freq="D") # 01-05 is Friday, 01-12 is Friday
