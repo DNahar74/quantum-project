@@ -26,7 +26,7 @@ A full pass over every module in this repository: what each part does, what's br
                                               │
 backtest_orchestrator (every trading Friday)  │
   ├─ data_loader/lookup.py: sigma_for_date, caps_for_date ◄─┘
-  ├─ forecaster.get_mu_hat: zero vector (placeholder)
+  ├─ forecaster.get_mu_hat: walk-forward forecast from mu_hat.csv (forecaster.build_mu_hat)
   ├─ one OptimizationRequest ──► markowitz-service  (cvxpy / OSQP)
   │                          └─► qaoa-service       (equal-weight QAOA)
   └─ realized return, turnover, cost ──► results_store (SQLite)
@@ -78,7 +78,7 @@ These decide whether the results can answer the research question. They're desig
    | QAOA | 3 assets at 1/3 each | −3.99e-5 |
 
    Any out-of-sample difference mixes the optimizer with the constraint. Options: give Markowitz the same equal-weight cardinality constraint, add a classical exact or heuristic arm on the QAOA formulation, or restate the research question.
-2. **Both arms are pure minimum variance.** `mu_hat` is the zero placeholder ([forecaster.py](backtest_orchestrator/forecaster.py)), so `risk_aversion` has no effect on either arm. The constitution (§5) also requires the placeholder to be labelled in outputs. Nothing in the results store or frontend records it.
+2. **~~Both arms are pure minimum variance.~~ Resolved.** `mu_hat` now comes from a walk-forward forecaster ([forecaster.build_mu_hat](forecaster/build_mu_hat.py)) retrained each year and read via [forecaster.py](backtest_orchestrator/forecaster.py), so `risk_aversion` has an effect on both arms. Still open: the constitution (§5) requirement to label the mu_hat source in outputs — nothing in the results store or frontend records which forecaster version produced a given run.
 3. **Caps don't come from market equity.** The contract comment and constitution say caps come from market-equity shares. [lookup.py](data_loader/lookup.py) uses inverse volatility × 5, capped at 0.40. [build_tidy_market_equity.py](data_loader/build_tidy_market_equity.py) reads `5_Industry_Portfolios.csv`, which isn't in the repo, using 5-industry columns.
 4. **The default dataset differs from the constitution.** The constitution specifies the Fama-French 5-industry data and forbids substituting a dataset. The pipeline defaults to 12 industries. It can now run either file side by side (see [ARCHITECTURE.md](ARCHITECTURE.md#configuration-and-datasets)), but the default and the constitution should agree.
 

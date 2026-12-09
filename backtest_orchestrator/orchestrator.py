@@ -91,6 +91,16 @@ def resolve_backtest_bounds(returns_df: pd.DataFrame, start_date: str | pd.Times
     return resolved_start, resolved_end
 
 
+def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "weekly") -> list[pd.Timestamp]:
+    """Every trading Friday ("weekly"), or the first trading Friday of each calendar month ("monthly")."""
+    fridays = index[index.dayofweek == 4]
+    if frequency == "weekly":
+        return fridays.tolist()
+    if frequency == "monthly":
+        return fridays.to_series().groupby(fridays.to_period("M")).min().tolist()
+    raise ValueError(f"Unknown rebalance frequency: {frequency!r}")
+
+
 def run_backtest():
     db_path = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(__file__)), "results.db"))
     init_db(db_path)
@@ -105,9 +115,7 @@ def run_backtest():
     mask = (returns_df.index >= start_date) & (returns_df.index <= end_date)
     backtest_period = returns_df.loc[mask]
     
-    # Identify Friday rebalance dates
-    # dayofweek == 4 is Friday
-    fridays = backtest_period[backtest_period.index.dayofweek == 4].index.tolist()
+    fridays = rebalance_dates(backtest_period.index, settings.rebalance)
     
     if not fridays:
         logger.warning("No Fridays found in backtest period.")

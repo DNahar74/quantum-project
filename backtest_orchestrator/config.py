@@ -1,8 +1,11 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     start_date: str | None = None
     end_date: str | None = None
+    rebalance: Literal["weekly", "monthly"] = "weekly"
     window_days: int = 252
     tcost_bps: float = 10.0
     risk_aversion: float = 1.0
